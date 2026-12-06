@@ -1,0 +1,11 @@
+services:
+  autoagent:
+    build: .
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - autoagent-data:/data
+volumes:
+  autoagent-data:

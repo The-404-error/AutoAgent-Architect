@@ -4,11 +4,17 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: python -m unittest -v
-      - run: python architect.py examples/demo.json
+          python-version: ${{ matrix.python }}
+      - run: python -B -m unittest -v
+      - run: python -B architect.py examples/demo.json
+      - run: python -B -m autoagent --db ci.db run examples/daily-report.json

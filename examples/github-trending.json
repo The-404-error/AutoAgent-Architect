@@ -1,0 +1,39 @@
+{
+  "name": "GitHub 热门开源项目",
+  "steps": [
+    {
+      "id": "input-1",
+      "type": "note",
+      "value": "模拟数据 | sample/text-tools | Python | 120 星"
+    },
+    {
+      "id": "input-2",
+      "type": "note",
+      "value": "模拟数据 | sample/web | TypeScript | 80 星"
+    },
+    {
+      "id": "input-3",
+      "type": "note",
+      "value": "模拟数据 | sample/text-tools | Python | 120 星"
+    },
+    {
+      "id": "filter",
+      "type": "filter_text",
+      "value": "Python"
+    },
+    {
+      "id": "dedup",
+      "type": "deduplicate"
+    },
+    {
+      "id": "verify",
+      "type": "require_text",
+      "value": "sample/text-tools"
+    },
+    {
+      "id": "report",
+      "type": "markdown",
+      "value": "GitHub 热门开源项目"
+    }
+  ]
+}
