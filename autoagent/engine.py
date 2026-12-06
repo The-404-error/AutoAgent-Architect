@@ -1,6 +1,8 @@
 """Validated text workflows with transactional SQLite checkpoints."""
 
+import csv
 import hashlib
+import io
 import json
 import os
 import re
@@ -11,7 +13,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
-OPERATIONS = {"note", "require_text", "deduplicate", "filter_text", "markdown"}
+OPERATIONS = {
+    "note", "require_text", "deduplicate", "filter_text", "markdown", "json_field", "csv_column",
+}
 IDENTIFIER = re.compile(r"[a-zA-Z0-9_-]{1,64}")
 
 
@@ -61,6 +65,25 @@ def validate(workflow):
     return {"name": name, "steps": normalized}
 
 
+def extract_fields(action, text, key):
+    if not key:
+        raise ValueError("需要字段名")
+    if action == "json_field":
+        data = json.loads(text)
+        records = data if isinstance(data, list) else [data]
+        if not records or any(not isinstance(item, dict) or key not in item for item in records):
+            raise ValueError("JSON 缺少字段")
+        return [value if isinstance(value := item[key], str) else encode(value) for item in records]
+    reader = csv.DictReader(io.StringIO(text), strict=True)
+    fields = reader.fieldnames
+    if not fields or key not in fields or len(fields) != len(set(fields)):
+        raise ValueError("CSV 表头无效")
+    rows = list(reader)
+    if any(None in row or None in row.values() for row in rows):
+        raise ValueError("CSV 列数不一致")
+    return [row[key] for row in rows]
+
+
 def evaluate(step, inputs):
     value = step["value"]
     action = step["type"]
@@ -78,6 +101,11 @@ def evaluate(step, inputs):
         inputs = list(dict.fromkeys(inputs))
     elif action == "markdown":
         inputs = [f"# {value}", "", *inputs]
+    elif action in {"json_field", "csv_column"}:
+        try:
+            inputs = extract_fields(action, joined, value)
+        except (ValueError, csv.Error, RecursionError):
+            return "failed", [], 1
     if sum(len(line) + 1 for line in inputs) > 262144:
         return "failed", [], 1
     return "ok", inputs, 1

@@ -79,3 +79,20 @@ class EngineTest(unittest.TestCase):
         replay = restored.run(restored.submit(old, "replay"))
         self.assertEqual(replay["version"], first["version"])
         self.assertEqual(restored.output(replay["id"], "check"), ["数据"])
+
+    def test_json_and_csv_field_extraction(self):
+        for kind, source in (
+            ("json_field", '[{"city":"济南"},{"city":"青岛"}]'),
+            ("csv_column", 'city,label\n济南,"报告,一"\n青岛,报告二'),
+        ):
+            with self.subTest(kind=kind):
+                workflow = {"name": "城市", "steps": [
+                    {"type": "note", "value": source},
+                    {"type": kind, "value": "city", "id": "cities"},
+                ]}
+                run_id = self.engine.submit(workflow, kind)
+                self.assertEqual(self.engine.run(run_id)["status"], "ok")
+                self.assertEqual(self.engine.output(run_id, "cities"), ["济南", "青岛"])
+                workflow["steps"][1]["value"] = "missing"
+                run_id = self.engine.submit(workflow, kind + "-missing")
+                self.assertEqual(self.engine.run(run_id)["status"], "failed")

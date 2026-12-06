@@ -83,3 +83,9 @@ python3 -m autoagent memory delete 1
 `X-AutoAgent-Timestamp` 是当前 Unix 秒数，`X-AutoAgent-Signature` 是 HMAC-SHA256
 的十六进制结果，签名数据依次为时间戳、ASCII 点和原始请求体字节。五分钟之外的时间戳会被拒绝。
 重复事件复用执行记录。事件数据只能携带 ID，执行的工作流由操作者启动服务时选定。
+
+## JSON 与 CSV 文本
+
+可用 `note` 提供 JSON 对象、对象数组或带表头的 CSV 文本，随后用
+`json_field` 或 `csv_column` 提取字段。提取步骤的 `value` 为字段名。
+字段不存在、CSV 列数不一致或数据格式错误会让步骤失败。输入只作为文本解析。
