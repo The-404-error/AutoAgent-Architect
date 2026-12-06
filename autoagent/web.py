@@ -1,13 +1,16 @@
 """Loopback-only dashboard for the local workflow engine."""
 
+import hashlib
+import hmac
 import html
 import json
 import secrets
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
-from .engine import encode
+from .engine import encode, validate
 from .planner import plan
 
 
@@ -35,7 +38,12 @@ def escape(text):
     return html.escape(str(text), quote=True)
 
 
-def build_server(engine, port):
+def build_server(engine, port, webhook=None):
+    if webhook is not None:
+        workflow, key = webhook
+        workflow = validate(workflow)
+        if len(key) < 32:
+            raise ValueError("Webhook 密钥至少需要 32 字节")
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -118,7 +126,41 @@ def build_server(engine, port):
             except ValueError:
                 self.respond(404, "记录不存在")
 
+        def receive_webhook(self):
+            if webhook is None:
+                self.respond(404, "页面不存在")
+                return
+            if not self.local() or self.headers.get("Origin") is not None:
+                self.respond(403, "来源无效")
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                timestamp = self.headers.get("X-AutoAgent-Timestamp", "")
+                if not 1 <= length <= 4096 or len(timestamp) > 12 or abs(time.time() - int(timestamp)) > 300:
+                    self.respond(401, "Webhook 凭据无效")
+                    return
+                self.connection.settimeout(5)
+                body = self.rfile.read(length)
+                signature = hmac.new(key, timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+                supplied = self.headers.get("X-AutoAgent-Signature", "").encode()
+                if not hmac.compare_digest(signature.encode(), supplied):
+                    self.respond(401, "Webhook 凭据无效")
+                    return
+                event = json.loads(body)
+                if not isinstance(event, dict) or set(event) != {"id"} or not isinstance(event["id"], str):
+                    raise ValueError("事件仅接受 ID")
+                if not 1 <= len(event["id"]) <= 120:
+                    raise ValueError("事件 ID 长度无效")
+                event_hash = hashlib.sha256(event["id"].encode()).hexdigest()
+                run_id = engine.submit(workflow, f"webhook:{event_hash}")
+                self.respond(200, encode(engine.run(run_id)), "application/json")
+            except (ValueError, UnicodeError, TimeoutError):
+                self.respond(400, "Webhook 请求无效")
+
         def do_POST(self):
+            if self.path == "/webhook":
+                self.receive_webhook()
+                return
             expected_origin = f"http://{self.headers.get('Host')}"
             if not self.local() or self.headers.get("Origin") != expected_origin:
                 self.respond(403, "来源无效")
@@ -164,7 +206,7 @@ def build_server(engine, port):
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
-def start(engine, port):
-    with build_server(engine, port) as server:
+def start(engine, port, webhook=None):
+    with build_server(engine, port, webhook) as server:
         print(f"AutoAgent Architect · http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -58,6 +59,7 @@ def main(argv=None):
     memory_actions.add_parser("export")
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--webhook-workflow", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.command == "plan":
@@ -99,7 +101,12 @@ def main(argv=None):
             elif args.command == "serve":
                 from .web import start
 
-                start(engine, args.port)
+                webhook = None
+                if args.webhook_workflow:
+                    workflow = json.loads(args.webhook_workflow.read_text(encoding="utf-8"))
+                    key = os.environ.get("AUTOAGENT_WEBHOOK_KEY", "").encode()
+                    webhook = (workflow, key)
+                start(engine, args.port, webhook)
                 return 0
             elif args.command == "resume":
                 result = engine.resume(args.id)

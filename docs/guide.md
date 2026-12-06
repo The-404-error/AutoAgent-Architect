@@ -73,3 +73,13 @@ python3 -m autoagent memory delete 1
 `python3 -m autoagent versions` 列出最近的版本。用 `python3 -m autoagent run-version <版本 ID>` 重跑该版本。既有运行的版本不会被更改。要将某个版本用于后续配置，请按实际部署更新调度定义。
 
 使用 `python3 -m autoagent backup backup.db` 创建 SQLite 一致性备份，已存在的目标会被拒绝。用 `--db backup.db` 可检查或使用已恢复的数据库。
+
+## 本机 Webhook
+
+用受保护的环境变量 `AUTOAGENT_WEBHOOK_KEY` 注入至少 32 字节的密钥，再用
+`python3 -m autoagent serve --webhook-workflow examples/daily-report.json` 启动。默认关闭。
+
+调用方发送 `POST /webhook`，请求体为 `{"id":"事件的稳定 ID"}`。请求头
+`X-AutoAgent-Timestamp` 是当前 Unix 秒数，`X-AutoAgent-Signature` 是 HMAC-SHA256
+的十六进制结果，签名数据依次为时间戳、ASCII 点和原始请求体字节。五分钟之外的时间戳会被拒绝。
+重复事件复用执行记录。事件数据只能携带 ID，执行的工作流由操作者启动服务时选定。
