@@ -96,3 +96,13 @@ class EngineTest(unittest.TestCase):
                 workflow["steps"][1]["value"] = "missing"
                 run_id = self.engine.submit(workflow, kind + "-missing")
                 self.assertEqual(self.engine.run(run_id)["status"], "failed")
+
+    def test_feedback_detects_recurring_failure(self):
+        self.workflow["steps"][-1]["value"] = "missing"
+        for event in ("one", "two"):
+            run_id = self.engine.submit(self.workflow, event)
+            self.assertEqual(self.engine.run(run_id)["status"], "failed")
+        finding = self.engine.feedback(run_id)["findings"][0]
+        self.assertEqual(finding["step"], "check")
+        self.assertEqual(finding["affected_runs"], 2)
+        self.assertEqual(finding["reason"], "未找到验收文本")

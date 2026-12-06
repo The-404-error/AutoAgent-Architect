@@ -89,3 +89,7 @@ python3 -m autoagent memory delete 1
 可用 `note` 提供 JSON 对象、对象数组或带表头的 CSV 文本，随后用
 `json_field` 或 `csv_column` 提取字段。提取步骤的 `value` 为字段名。
 字段不存在、CSV 列数不一致或数据格式错误会让步骤失败。输入只作为文本解析。
+
+## 失败复盘
+
+用 `python3 -m autoagent feedback <运行 ID>` 查看失败原因、同版本中该步骤的失败运行数和建议。复盘不会直接改写工作流。确认更改后另存定义，成功运行时会保留新的版本快照。

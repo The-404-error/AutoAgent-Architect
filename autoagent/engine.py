@@ -92,7 +92,7 @@ def evaluate(step, inputs):
     if condition is not None and condition not in joined:
         return "skipped", inputs, 0
     if action == "require_text" and (not value or value not in joined):
-        return "failed", [], 1
+        return "failed", ["未找到验收文本"], 1
     if action == "note":
         inputs = [*inputs, value]
     elif action == "filter_text":
@@ -105,9 +105,9 @@ def evaluate(step, inputs):
         try:
             inputs = extract_fields(action, joined, value)
         except (ValueError, csv.Error, RecursionError):
-            return "failed", [], 1
+            return "failed", ["数据格式或字段无效"], 1
     if sum(len(line) + 1 for line in inputs) > 262144:
-        return "failed", [], 1
+        return "failed", ["步骤输出超过长度限制"], 1
     return "ok", inputs, 1
 
 
@@ -186,6 +186,32 @@ class Engine:
         except BaseException:
             destination.unlink()
             raise
+
+    def feedback(self, run_id):
+        with self.transaction() as db:
+            run = db.execute("SELECT status, version FROM workflow_runs WHERE id=?", (run_id,)).fetchone()
+            if run is None:
+                raise ValueError("运行记录不存在")
+            failures = db.execute(
+                "SELECT s.step_id, s.output, (SELECT COUNT(*) FROM workflow_steps history "
+                "JOIN workflow_runs r ON r.id=history.run_id WHERE r.version=? "
+                "AND history.step_id=s.step_id AND history.status='failed') AS affected_runs "
+                "FROM workflow_steps s WHERE s.run_id=? AND s.status='failed' ORDER BY s.rowid",
+                (run["version"], run_id),
+            )
+            return {
+                "run_id": run_id,
+                "status": run["status"],
+                "findings": [
+                    {
+                        "step": item["step_id"],
+                        "reason": (json.loads(item["output"]) or ["该旧记录没有细分原因"])[0],
+                        "affected_runs": item["affected_runs"],
+                        "suggestion": "检查该步骤输入与验收条件，审查并另存修改后的工作流。",
+                    }
+                    for item in failures
+                ],
+            }
 
     def get(self, run_id):
         with self.transaction() as db:

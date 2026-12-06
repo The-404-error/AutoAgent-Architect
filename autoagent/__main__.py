@@ -21,7 +21,7 @@ def main(argv=None):
     run = commands.add_parser("run")
     run.add_argument("workflow", type=Path)
     run.add_argument("--event")
-    for action in ("resume", "pause", "status", "output"):
+    for action in ("resume", "pause", "status", "output", "feedback"):
         command = commands.add_parser(action)
         command.add_argument("id", type=int)
         if action == "output":
@@ -112,6 +112,8 @@ def main(argv=None):
                 result = engine.resume(args.id)
             elif args.command == "output":
                 result = engine.output(args.id, args.step)
+            elif args.command == "feedback":
+                result = engine.feedback(args.id)
             else:
                 if args.command == "pause":
                     engine.pause(args.id)
