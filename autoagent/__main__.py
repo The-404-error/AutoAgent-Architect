@@ -31,6 +31,8 @@ def main(argv=None):
     trigger = schedule.add_mutually_exclusive_group(required=True)
     trigger.add_argument("--interval", type=int)
     trigger.add_argument("--cron")
+    stop = commands.add_parser("emergency")
+    stop.add_argument("state", choices=("stop", "clear"))
     commands.add_parser("versions")
     version = commands.add_parser("run-version")
     version.add_argument("version")
@@ -79,6 +81,10 @@ def main(argv=None):
                         watch_cron(engine, workflow, Cron(args.cron))
                     return 0
                 result = engine.run(engine.submit(workflow, args.event or str(uuid4())))
+            elif args.command == "emergency":
+                stopped = args.state == "stop"
+                engine.emergency_stop(stopped)
+                result = {"stopped": stopped}
             elif args.command == "versions":
                 result = engine.versions()
             elif args.command == "run-version":

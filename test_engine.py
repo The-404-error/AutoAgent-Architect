@@ -106,3 +106,15 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(finding["step"], "check")
         self.assertEqual(finding["affected_runs"], 2)
         self.assertEqual(finding["reason"], "未找到验收文本")
+
+    def test_emergency_stop_persists_and_requires_explicit_resume(self):
+        first = self.engine.submit(self.workflow, "before")
+        self.engine.emergency_stop(True)
+        reopened = Engine(self.db)
+        second = reopened.submit(self.workflow, "after")
+        self.assertEqual(reopened.run(first)["status"], "paused")
+        self.assertEqual(reopened.run(second)["status"], "paused")
+        self.assertEqual(reopened.resume(first)["steps"], [])
+        reopened.emergency_stop(False)
+        self.assertEqual(reopened.run(first)["status"], "paused")
+        self.assertEqual(reopened.resume(first)["status"], "ok")

@@ -93,3 +93,12 @@ python3 -m autoagent memory delete 1
 ## 失败复盘
 
 用 `python3 -m autoagent feedback <运行 ID>` 查看失败原因、同版本中该步骤的失败运行数和建议。复盘不会直接改写工作流。确认更改后另存定义，成功运行时会保留新的版本快照。
+
+如果企业代理使用自有 CA，可用 Docker BuildKit 的构建挂载传入可信 CA，
+例如 `docker build --secret id=build_ca,src=/path/to/trusted-ca.pem -t autoagent-architect-autoagent .`。
+构建后使用 `docker compose run --rm autoagent run examples/daily-report.json`。
+
+## 紧急停止
+
+运行 `python3 -m autoagent emergency stop`，阻止当前数据库中的任务继续推进。正在提交的步骤批次先完成，然后暂停。此开关跨进程保留。执行
+`python3 -m autoagent emergency clear` 解除后，通过 `resume` 明确恢复暂停任务。

@@ -129,6 +129,9 @@ class Engine:
             db.execute("CREATE TABLE IF NOT EXISTS workflow_runs ("
                        "id INTEGER PRIMARY KEY, version TEXT NOT NULL REFERENCES workflow_versions(id), "
                        "event TEXT NOT NULL UNIQUE, status TEXT NOT NULL, updated TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS runtime_control ("
+                       "id INTEGER PRIMARY KEY CHECK(id=1), stopped INTEGER NOT NULL CHECK(stopped IN (0,1)))")
+            db.execute("INSERT OR IGNORE INTO runtime_control VALUES (1, 0)")
             db.execute("CREATE TABLE IF NOT EXISTS workflow_steps ("
                        "run_id INTEGER REFERENCES workflow_runs(id), step_id TEXT, status TEXT NOT NULL, "
                        "output TEXT NOT NULL, attempts INTEGER NOT NULL, PRIMARY KEY(run_id, step_id))")
@@ -241,6 +244,13 @@ class Engine:
                 raise ValueError("步骤尚无结果")
             return json.loads(row["output"])
 
+    def emergency_stop(self, stopped):
+        with self.transaction() as db:
+            db.execute("UPDATE runtime_control SET stopped=? WHERE id=1", (int(stopped),))
+            if stopped:
+                db.execute("UPDATE workflow_runs SET status='paused', updated=? "
+                           "WHERE status IN ('queued', 'running')", (self.now(),))
+
     def pause(self, run_id):
         with self.transaction() as db:
             db.execute("UPDATE workflow_runs SET status='paused', updated=? "
@@ -272,6 +282,10 @@ class Engine:
             if row is None:
                 raise ValueError("运行记录不存在")
             if row["status"] not in ("queued", "running"):
+                return False
+            if db.execute("SELECT stopped FROM runtime_control WHERE id=1").fetchone()[0]:
+                db.execute("UPDATE workflow_runs SET status='paused', updated=? WHERE id=?",
+                           (self.now(), run_id))
                 return False
             steps = json.loads(row["definition"])["steps"]
             completed = {

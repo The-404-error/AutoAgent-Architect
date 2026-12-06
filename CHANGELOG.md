@@ -8,3 +8,4 @@
 - V1.0 发布条件见 [NEXT_TASK.md](NEXT_TASK.md)。
 - 新增授权记忆、五字段 UTC Cron、版本重跑和 SQLite 一致性备份。
 - 新增默认关闭的本机 HMAC Webhook，支持时间窗口检查及事件幂等。
+- 新增 JSON/CSV 字段提取、失败复盘和持久化紧急停止。
