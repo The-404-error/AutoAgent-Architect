@@ -1,0 +1,14 @@
+{
+  "name": "demo",
+  "interval_seconds": 3600,
+  "steps": [
+    {
+      "type": "note",
+      "value": "自动化验证示例"
+    },
+    {
+      "type": "require_text",
+      "value": "验证"
+    }
+  ]
+}
