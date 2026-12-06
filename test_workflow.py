@@ -25,3 +25,22 @@ class WorkflowIntegrationTest(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 tick(engine, generated["workflow"], 59, 180)
+
+    def test_cron_utc_match_and_idempotence(self):
+        from datetime import datetime, timezone
+
+        from autoagent.scheduler import Cron, cron_tick
+
+        definition = {"name": "定时", "steps": [{"type": "note", "value": "执行"}]}
+        schedule = Cron("0,30 8-10 * * 1-5")
+        moment = datetime(2026, 12, 7, 8, 30, tzinfo=timezone.utc).timestamp()
+        with tempfile.TemporaryDirectory() as directory:
+            engine = Engine(Path(directory) / "cron.db")
+            self.assertIsNone(cron_tick(engine, definition, schedule, moment - 60))
+            first = cron_tick(engine, definition, schedule, moment)
+            duplicate = cron_tick(engine, definition, schedule, moment + 59)
+            self.assertEqual(first["status"], "ok")
+            self.assertEqual(first, duplicate)
+            for expression in ("60 * * * *", "*/0 * * * *", "* * *", "* 9-2 * * *"):
+                with self.subTest(expression=expression), self.assertRaises(ValueError):
+                    Cron(expression)

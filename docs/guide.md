@@ -65,3 +65,11 @@ python3 -m autoagent memory delete 1
 ```
 
 支持 `preference`、`knowledge`、`lesson`。查询返回至多 20 条匹配记录，每条内容最多 400 个字符。常见凭据格式会被拒绝，请确保输入本身没有敏感信息。导出包含完整笔记，删除不会清理已有备份或先前导出。
+
+## Cron、版本和备份
+
+使用 `python3 -m autoagent watch examples/daily-report.json --cron '0 1 * * 1-5'` 在工作日北京时间 09:00（UTC 01:00）运行。支持五字段数字语法和分钟级幂等，调度进程停止期间不会补跑。
+
+`python3 -m autoagent versions` 列出最近的版本。用 `python3 -m autoagent run-version <版本 ID>` 重跑该版本。既有运行的版本不会被更改。要将某个版本用于后续配置，请按实际部署更新调度定义。
+
+使用 `python3 -m autoagent backup backup.db` 创建 SQLite 一致性备份，已存在的目标会被拒绝。用 `--db backup.db` 可检查或使用已恢复的数据库。

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
@@ -131,6 +132,32 @@ class Engine:
     @staticmethod
     def now():
         return datetime.now(timezone.utc).isoformat()
+
+    def versions(self):
+        with self.transaction() as db:
+            return [dict(row) for row in db.execute(
+                "SELECT id, name FROM workflow_versions ORDER BY rowid DESC LIMIT 100"
+            )]
+
+    def definition(self, version):
+        with self.transaction() as db:
+            row = db.execute("SELECT definition FROM workflow_versions WHERE id=?", (version,)).fetchone()
+            if row is None:
+                raise ValueError("工作流版本不存在")
+            return json.loads(row["definition"])
+
+    def backup(self, destination):
+        destination = Path(destination).expanduser()
+        descriptor = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(descriptor)
+        try:
+            with closing(sqlite3.connect(self.path)) as source, closing(sqlite3.connect(destination)) as copy:
+                source.backup(copy)
+                if copy.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                    raise ValueError("数据库备份验证失败")
+        except BaseException:
+            destination.unlink()
+            raise
 
     def get(self, run_id):
         with self.transaction() as db:

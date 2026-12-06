@@ -10,7 +10,7 @@ from .adapters import PLATFORMS, handoff
 from .engine import Engine, encode
 from .memory import Memory
 from .planner import plan
-from .scheduler import watch
+from .scheduler import Cron, watch, watch_cron
 
 
 def main(argv=None):
@@ -27,7 +27,15 @@ def main(argv=None):
             command.add_argument("step")
     schedule = commands.add_parser("watch")
     schedule.add_argument("workflow", type=Path)
-    schedule.add_argument("--interval", required=True, type=int)
+    trigger = schedule.add_mutually_exclusive_group(required=True)
+    trigger.add_argument("--interval", type=int)
+    trigger.add_argument("--cron")
+    commands.add_parser("versions")
+    version = commands.add_parser("run-version")
+    version.add_argument("version")
+    version.add_argument("--event")
+    backup = commands.add_parser("backup")
+    backup.add_argument("destination", type=Path)
     planner = commands.add_parser("plan")
     planner.add_argument("goal")
     planner.add_argument("--source", type=Path)
@@ -63,9 +71,20 @@ def main(argv=None):
             if args.command in {"run", "watch"}:
                 workflow = json.loads(args.workflow.read_text(encoding="utf-8"))
                 if args.command == "watch":
-                    watch(engine, workflow, args.interval)
+                    if args.cron is None:
+                        watch(engine, workflow, args.interval)
+                    else:
+                        watch_cron(engine, workflow, Cron(args.cron))
                     return 0
                 result = engine.run(engine.submit(workflow, args.event or str(uuid4())))
+            elif args.command == "versions":
+                result = engine.versions()
+            elif args.command == "run-version":
+                workflow = engine.definition(args.version)
+                result = engine.run(engine.submit(workflow, args.event or str(uuid4())))
+            elif args.command == "backup":
+                engine.backup(args.destination)
+                result = {"backup": str(args.destination)}
             elif args.command == "memory":
                 memory = Memory(engine)
                 if args.memory_action == "save":

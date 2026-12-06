@@ -64,3 +64,18 @@ class EngineTest(unittest.TestCase):
         ):
             with self.subTest(definition=definition), self.assertRaises(ValueError):
                 validate({"name": "invalid", "steps": [definition]})
+
+    def test_backup_and_version_replay(self):
+        run_id = self.engine.submit(self.workflow, "event")
+        first = self.engine.run(run_id)
+        backup = self.db.parent / "backup.db"
+        self.engine.backup(backup)
+        with self.assertRaises(FileExistsError):
+            self.engine.backup(backup)
+        restored = Engine(backup)
+        versions = restored.versions()
+        self.assertEqual(versions[0]["id"], first["version"])
+        old = restored.definition(first["version"])
+        replay = restored.run(restored.submit(old, "replay"))
+        self.assertEqual(replay["version"], first["version"])
+        self.assertEqual(restored.output(replay["id"], "check"), ["数据"])
