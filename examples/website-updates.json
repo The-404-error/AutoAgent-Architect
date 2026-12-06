@@ -1,0 +1,39 @@
+{
+  "name": "指定网站更新整理",
+  "steps": [
+    {
+      "id": "input-1",
+      "type": "note",
+      "value": "模拟快照 | 更新 | 图书馆开放时间"
+    },
+    {
+      "id": "input-2",
+      "type": "note",
+      "value": "模拟快照 | 历史 | 旧版通知"
+    },
+    {
+      "id": "input-3",
+      "type": "note",
+      "value": "模拟快照 | 更新 | 图书馆开放时间"
+    },
+    {
+      "id": "filter",
+      "type": "filter_text",
+      "value": "更新"
+    },
+    {
+      "id": "dedup",
+      "type": "deduplicate"
+    },
+    {
+      "id": "verify",
+      "type": "require_text",
+      "value": "开放时间"
+    },
+    {
+      "id": "report",
+      "type": "markdown",
+      "value": "指定网站更新整理"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+# 中文使用指南
+
+## 安装与卸载
+
+Linux 和 macOS 可从仓库根目录执行 `./scripts/install.sh`，按脚本输出进入安装目录。执行 `./scripts/uninstall.sh` 移除安装文件，用户数据库保留。Windows 可直接在下载后的仓库目录运行 `py -3 -m autoagent --help`，卸载时移除下载目录。Linux 安装与卸载已验证。Windows 和 macOS 状态见开发进度。
+
+无需下载 Python 包。请使用可信的 Python 安装来源。中国大陆用户可离线解压源码运行，Docker 基础镜像可由可信镜像源下载后导入。
+
+## 运行案例
+
+对下表每个配置执行 `python3 -m autoagent run examples/<文件名>`，记下返回的 ID。执行 `python3 -m autoagent output <ID> report` 核对报告。每份报告包含一个标题与一条去重后的记录，验收步骤必须为成功。
+
+| 文件 | 输入 | 预期及验收 |
+| --- | --- | --- |
+| `shandong-tenders.json` | 模拟高校及其他单位公告 | 仅保留高校实验室设备公告 |
+| `shandong-delivery.json` | 模拟试点公告及公交通知 | 仅保留无人快递车试点信息 |
+| `github-trending.json` | 模拟项目星数和语言 | 仅保留 Python 项目 `sample/text-tools` |
+| `website-updates.json` | 模拟新旧快照 | 仅保留图书馆开放时间更新 |
+| `daily-report.json` | 样例工作日志 | 完成回归测试记录只出现一次 |
+
+前四个案例在离线输入上验证筛选、去重和报告生成。真实采集、GitHub 星数查询和网站快照比较仍在后续范围。
+
+## 任务与调度
+
+在管理页输入目标、逐行数据和验收文本，生成报告工作流。编辑 JSON 后可手动执行。多步骤默认串行。显式设置 `needs: []` 可开启独立分支。设置 `when_contains` 可按依赖结果中的文本条件跳过步骤。
+
+```bash
+python3 -m autoagent watch examples/daily-report.json --interval 86400
+python3 -m autoagent pause 1
+python3 -m autoagent resume 1
+```
+
+`watch` 使用 UTC 固定时间窗口，进程需保持运行。同一工作流版本在同一时间窗口共享事件 ID。调度器不会补齐停止期间错过的窗口。CLI 支持手动指定 `run ... --event my-id`。
+
+## Docker 与移动浏览器
+
+从仓库根目录运行 `docker compose run --build --rm autoagent run examples/daily-report.json`。用 `docker compose run --rm autoagent output <ID> report` 查看结果。容器默认断网，数据存储于 Compose 命名卷。
+
+管理页的窄屏布局已用 Chromium 移动视口测试。手机 Safari、iPhone 实机和公网反代未验证。当前服务绑定回环，需要另行完成可信且带身份验证的远程访问方案后，才能部署给远程用户。
+
+## 架构
+
+```mermaid
+flowchart LR
+    A[CLI 或本地中文界面] --> B[离线规划器与 JSON 校验]
+    C[UTC 固定间隔调度] --> D[并行工作流执行器]
+    B --> D
+    D <--> E[(SQLite 版本和步骤检查点)]
+    E --> F[执行记录与文本结果]
+```
+
+## 常见问题
+
+- **为什么先填写输入和验收文本？** 当前规划器使用本地模板整理用户提供的数据，必须有输入和可检查的验收条件。
+- **为什么相同事件没创建新任务？** 相同工作流版本与事件 ID 会返回既有执行记录。新任务使用新事件 ID。
+- **数据库在哪？** 默认 `~/.autoagent/architect.db`。备份与恢复步骤见 [安全文档](../SECURITY.md)。

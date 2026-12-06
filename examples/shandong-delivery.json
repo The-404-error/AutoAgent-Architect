@@ -1,0 +1,39 @@
+{
+  "name": "山东无人快递车政策监控",
+  "steps": [
+    {
+      "id": "input-1",
+      "type": "note",
+      "value": "模拟公告 | 某市启动无人快递车试点"
+    },
+    {
+      "id": "input-2",
+      "type": "note",
+      "value": "模拟公告 | 某市更新公交线路"
+    },
+    {
+      "id": "input-3",
+      "type": "note",
+      "value": "模拟公告 | 某市启动无人快递车试点"
+    },
+    {
+      "id": "filter",
+      "type": "filter_text",
+      "value": "无人快递车"
+    },
+    {
+      "id": "dedup",
+      "type": "deduplicate"
+    },
+    {
+      "id": "verify",
+      "type": "require_text",
+      "value": "试点"
+    },
+    {
+      "id": "report",
+      "type": "markdown",
+      "value": "山东无人快递车政策监控"
+    }
+  ]
+}

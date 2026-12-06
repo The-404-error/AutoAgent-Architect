@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from uuid import uuid4
 
+from .adapters import PLATFORMS, handoff
 from .engine import Engine, encode
 from .planner import plan
 from .scheduler import watch
@@ -31,6 +32,9 @@ def main(argv=None):
     planner.add_argument("--source", type=Path)
     planner.add_argument("--keyword", default="")
     planner.add_argument("--acceptance", default="")
+    export = commands.add_parser("handoff")
+    export.add_argument("platform", choices=PLATFORMS)
+    export.add_argument("workflow", type=Path)
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
@@ -38,6 +42,9 @@ def main(argv=None):
         if args.command == "plan":
             source = args.source.read_text(encoding="utf-8") if args.source else ""
             result = plan(args.goal, source, args.keyword, args.acceptance)
+        elif args.command == "handoff":
+            workflow = json.loads(args.workflow.read_text(encoding="utf-8"))
+            result = handoff(args.platform, workflow)
         else:
             engine = Engine(args.db)
             if args.command in {"run", "watch"}:

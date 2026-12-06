@@ -1,0 +1,39 @@
+{
+  "name": "山东高校招投标周报",
+  "steps": [
+    {
+      "id": "input-1",
+      "type": "note",
+      "value": "模拟公告 | 济南某高校 | 实验室设备招标"
+    },
+    {
+      "id": "input-2",
+      "type": "note",
+      "value": "模拟公告 | 其他单位 | 实验室设备招标"
+    },
+    {
+      "id": "input-3",
+      "type": "note",
+      "value": "模拟公告 | 济南某高校 | 实验室设备招标"
+    },
+    {
+      "id": "filter",
+      "type": "filter_text",
+      "value": "高校"
+    },
+    {
+      "id": "dedup",
+      "type": "deduplicate"
+    },
+    {
+      "id": "verify",
+      "type": "require_text",
+      "value": "实验室设备"
+    },
+    {
+      "id": "report",
+      "type": "markdown",
+      "value": "山东高校招投标周报"
+    }
+  ]
+}

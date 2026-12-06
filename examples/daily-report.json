@@ -1,0 +1,39 @@
+{
+  "name": "每日工作报告",
+  "steps": [
+    {
+      "id": "input-1",
+      "type": "note",
+      "value": "完成：运行回归测试"
+    },
+    {
+      "id": "input-2",
+      "type": "note",
+      "value": "待办：整理发布说明"
+    },
+    {
+      "id": "input-3",
+      "type": "note",
+      "value": "完成：运行回归测试"
+    },
+    {
+      "id": "filter",
+      "type": "filter_text",
+      "value": "完成"
+    },
+    {
+      "id": "dedup",
+      "type": "deduplicate"
+    },
+    {
+      "id": "verify",
+      "type": "require_text",
+      "value": "回归测试"
+    },
+    {
+      "id": "report",
+      "type": "markdown",
+      "value": "每日工作报告"
+    }
+  ]
+}

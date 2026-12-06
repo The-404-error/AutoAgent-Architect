@@ -1,0 +1,9 @@
+flowchart LR
+    A[用户目标与文本] --> B[本地规划器]
+    B --> C[JSON 工作流与 Skill]
+    C --> D[校验与执行]
+    I[UTC 间隔调度] --> D
+    D --> E[筛选、去重、验收]
+    E --> F[Markdown 结果]
+    D <--> G[(SQLite 检查点与工作流版本)]
+    C --> H[平台人工交接]

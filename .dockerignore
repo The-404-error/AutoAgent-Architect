@@ -1,0 +1,7 @@
+*
+!autoagent/
+!autoagent/**
+!examples/
+!examples/**
+**/__pycache__/
+**/*.pyc
