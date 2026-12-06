@@ -1,4 +1,4 @@
-import argparse, json, sqlite3, time
+import argparse, json, sqlite3, sys, time
 from pathlib import Path
 
 def run(task):
@@ -47,4 +47,6 @@ def main():
             time.sleep(interval)
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     raise SystemExit(main())

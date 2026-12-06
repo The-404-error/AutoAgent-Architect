@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from .adapters import PLATFORMS, handoff
 from .engine import Engine, encode
+from .memory import Memory
 from .planner import plan
 from .scheduler import watch
 
@@ -35,6 +36,18 @@ def main(argv=None):
     export = commands.add_parser("handoff")
     export.add_argument("platform", choices=PLATFORMS)
     export.add_argument("workflow", type=Path)
+    memory = commands.add_parser("memory")
+    memory_actions = memory.add_subparsers(dest="memory_action", required=True)
+    save = memory_actions.add_parser("save")
+    save.add_argument("kind", choices=Memory.KINDS)
+    save.add_argument("title")
+    save.add_argument("file", type=Path)
+    save.add_argument("--consent", action="store_true")
+    search = memory_actions.add_parser("search")
+    search.add_argument("query")
+    delete = memory_actions.add_parser("delete")
+    delete.add_argument("note_id", type=int)
+    memory_actions.add_parser("export")
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
@@ -53,6 +66,17 @@ def main(argv=None):
                     watch(engine, workflow, args.interval)
                     return 0
                 result = engine.run(engine.submit(workflow, args.event or str(uuid4())))
+            elif args.command == "memory":
+                memory = Memory(engine)
+                if args.memory_action == "save":
+                    result = {"id": memory.save(args.kind, args.title, args.file.read_text(encoding="utf-8"),
+                                                consent=args.consent)}
+                elif args.memory_action == "search":
+                    result = memory.retrieve(args.query)
+                elif args.memory_action == "delete":
+                    result = {"deleted": memory.delete(args.note_id)}
+                else:
+                    result = memory.export()
             elif args.command == "serve":
                 from .web import start
 
@@ -76,4 +100,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     raise SystemExit(main())

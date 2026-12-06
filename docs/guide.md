@@ -54,3 +54,14 @@ flowchart LR
 - **为什么先填写输入和验收文本？** 当前规划器使用本地模板整理用户提供的数据，必须有输入和可检查的验收条件。
 - **为什么相同事件没创建新任务？** 相同工作流版本与事件 ID 会返回既有执行记录。新任务使用新事件 ID。
 - **数据库在哪？** 默认 `~/.autoagent/architect.db`。备份与恢复步骤见 [安全文档](../SECURITY.md)。
+
+## 本地记忆
+
+```bash
+python3 -m autoagent memory save preference "日报格式" preference.txt --consent
+python3 -m autoagent memory search "日报"
+python3 -m autoagent memory export
+python3 -m autoagent memory delete 1
+```
+
+支持 `preference`、`knowledge`、`lesson`。查询返回至多 20 条匹配记录，每条内容最多 400 个字符。常见凭据格式会被拒绝，请确保输入本身没有敏感信息。导出包含完整笔记，删除不会清理已有备份或先前导出。
