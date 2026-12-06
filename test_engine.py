@@ -1,0 +1,66 @@
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from autoagent.engine import Engine, validate
+
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        workspace = tempfile.TemporaryDirectory()
+        self.addCleanup(workspace.cleanup)
+        self.db = Path(workspace.name) / "test.db"
+        self.engine = Engine(self.db)
+        self.workflow = {
+            "name": "并行示例",
+            "steps": [
+                {"id": "first", "type": "note", "value": "数据"},
+                {"id": "second", "type": "note", "value": "数据", "needs": []},
+                {"id": "merge", "type": "deduplicate", "needs": ["first", "second"]},
+                {"id": "optional", "type": "note", "value": "异常", "when_contains": "错误"},
+                {"id": "check", "type": "require_text", "value": "数据"},
+            ],
+        }
+
+    def test_parallel_branches_and_deduplication(self):
+        run_id = self.engine.submit(self.workflow, "same")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(self.engine.run, (run_id, run_id)))
+        self.assertEqual(outcomes[0], outcomes[1])
+        self.assertEqual(outcomes[0]["status"], "ok")
+        self.assertEqual(outcomes[0]["steps"][3]["status"], "skipped")
+        self.assertEqual(self.engine.output(run_id, "check"), ["数据"])
+        self.assertEqual(self.engine.submit(self.workflow, "same"), run_id)
+
+    def test_event_conflict(self):
+        self.engine.submit(self.workflow, "event")
+        with self.assertRaises(ValueError):
+            self.engine.submit({**self.workflow, "name": "另一个任务"}, "event")
+
+    def test_checkpoint_and_pause_survive_new_connection(self):
+        run_id = self.engine.submit(self.workflow, "event")
+        with ThreadPoolExecutor() as pool:
+            self.assertTrue(self.engine._advance(run_id, pool))
+        self.engine.pause(run_id)
+        reopened = Engine(self.db)
+        self.assertEqual(reopened.run(run_id)["status"], "paused")
+        self.assertEqual(len(reopened.get(run_id)["steps"]), 2)
+        self.assertEqual(reopened.resume(run_id)["status"], "ok")
+        self.assertEqual(len(reopened.get(run_id)["steps"]), 5)
+
+    def test_failure_and_limited_retry(self):
+        self.workflow["steps"][-1].update(value="missing", retries=2)
+        run_id = self.engine.submit(self.workflow, "fail")
+        self.assertEqual(self.engine.run(run_id)["steps"][-1]["attempts"], 3)
+        self.assertEqual(self.engine.get(run_id)["status"], "failed")
+        self.assertEqual(self.engine.resume(run_id)["status"], "failed")
+
+    def test_shell_and_invalid_dependencies_rejected(self):
+        for definition in (
+            {"type": "shell", "value": "arbitrary command"},
+            {"type": "note", "needs": ["future"]},
+            {"type": []},
+        ):
+            with self.subTest(definition=definition), self.assertRaises(ValueError):
+                validate({"name": "invalid", "steps": [definition]})
